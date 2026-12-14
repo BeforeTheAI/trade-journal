@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeforeTheTrade trade journal</title>
+<meta name="description" content="The BeforeTheTrade trade journal: log trades, get graded against the Trader Playbook rules, and get AI coach feedback.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#101418,#e9eef2);--mute:light-dark(#5b6670,#9aa6b0);--line:light-dark(#e3e8ec,#252c33);--card:light-dark(#f5f8f6,#161b21);--deep:light-dark(#0b3d2e,#0f2a21);--acc:light-dark(#0a9d55,#2fe08a);--red:light-dark(#d62a1f,#ff5a4e);--amb:light-dark(#c98500,#ffb400);--blue:light-dark(#0a5cff,#5c95ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;border-radius:10px;border:0;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--acc);color:#04170e}
+button.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+label{display:block;font-size:14px;color:var(--mute);font-weight:600}
+label>input,label>select,label>textarea{margin-top:4px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#eafff3}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:18px}
+header h1{font-size:clamp(26px,4vw,40px)}
+header p{margin:4px 0 0;color:#b6e8cd;font-size:15px}
+.mark{display:flex;gap:4px;align-items:flex-end;height:34px;margin-right:10px}
+.mark i{display:block;width:7px;border-radius:2px;background:#2fe08a}
+.brand{display:flex;align-items:center}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#eafff3;border:1.5px solid #2c6b54}
+nav button[aria-current=true]{background:#2fe08a;color:#04170e;border-color:#2fe08a}
+.status{font-size:13px;color:#b6e8cd;width:100%}
+</style>
+<header>
+ <div class="wrap">
+  <div class="brand">
+   <div class="mark" aria-hidden="true"><i style="height:40%"></i><i style="height:70%;background:#ff5a4e"></i><i style="height:55%"></i><i style="height:100%"></i></div>
+   <div><h1>Trade journal + AI coach</h1><p>BeforeTheTrade · log it, check it against your playbook, get better every week</p></div>
+  </div>
+  <nav aria-label="Views">
+   <button data-v="log" aria-current="true">Log a trade</button>
+   <button data-v="trades">My trades</button>
+   <button data-v="stats">Stats</button>
+   <button data-v="coach">Weekly coach</button>
+   <button data-v="setup">Playbook + settings</button>
+  </nav>
+  <div class="status" id="status">Loading your journal…</div>
+ </div>
+</header>
+
+<style>
+main{padding-block:28px 48px}
+.view[hidden]{display:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border-radius:16px;padding:22px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.form .full{grid-column:1/-1}
+.seg{display:flex;gap:6px;margin-top:4px}
+.seg button{flex:1;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.live{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.live div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.live b{display:block;font-size:22px;font-weight:800}
+.live span{font-size:13px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:14px;color:var(--mute)}
+h2{font-size:28px;margin-bottom:6px}
+h3{font-size:19px;margin:0 0 10px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.dot{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
+.ok{background:var(--acc);color:#04170e}.bad{background:var(--red)}.warn{background:var(--amb);color:#201400}
+.grade{font-size:64px;font-weight:800;line-height:1}
+.coachtext{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:14px;margin-top:12px}
+</style>
+<main class="wrap">
+
+<section class="view" id="v-log">
+ <div class="grid2">
+  <div>
+   <h2 id="formTitle">Log a trade</h2>
+   <p class="note" style="margin:0 0 16px">Fill in the plan before or right after you enter. Leave Exit empty while the trade is still open. <b>Your journal is private:</b> only you can see it, and you can delete any trade or the whole journal anytime.</p>
+   <form class="form" id="tf" autocomplete="off">
+    <label>Symbol<input id="f-sym" required placeholder="XRP, NVDA…"></label>
+    <label>Market<select id="f-mkt"><option>Crypto</option><option>Stock</option><option>Option</option><option>Forex</option></select></label>
+    <label>Entry date + time<input id="f-dt" type="datetime-local" required></label>
+    <label>Timeframe<select id="f-tf"><option>1m</option><option>5m</option><option selected>15m</option><option>1H</option><option>4H</option><option>1D</option><option>1W</option></select></label>
+    <div><label>Direction</label><div class="seg" id="f-dir"><button type="button" data-d="long" aria-pressed="true">Long</button><button type="button" data-d="short" aria-pressed="false">Short</button></div></div>
+    <label>Setup<select id="f-setup"></select></label>
+    <label>Entry price<input id="f-entry" type="number" step="any" inputmode="decimal" required></label>
+    <label>Stop loss<input id="f-stop" type="number" step="any" inputmode="decimal"></label>
+    <label>Target<input id="f-tgt" type="number" step="any" inputmode="decimal"></label>
+    <label>Size (shares / coins)<input id="f-size" type="number" step="any" inputmode="decimal"></label>
+    <label>Exit price<input id="f-exit" type="number" step="any" inputmode="decimal" placeholder="open"></label>
+    <label>Fees ($)<input id="f-fee" type="number" step="any" inputmode="decimal" placeholder="0"></label>
+    <label>How you felt going in<select id="f-emo"><option>Calm</option><option>Confident</option><option>FOMO</option><option>Revenge</option><option>Bored</option><option>Anxious</option></select></label>
+    <label>Followed my plan?<select id="f-plan"><option>Yes</option><option>Partly</option><option>No</option></select></label>
+    <label class="full">Why I took it (the plan)<textarea id="f-why" rows="2" placeholder="Retest of 2.10 support on the 15m, RSI reset, stop under the wick"></textarea></label>
+    <label class="full">What happened / lessons<textarea id="f-notes" rows="2"></textarea></label>
+    <label class="full">Chart screenshot for the coach (optional, not saved)<input id="f-img" type="file" accept="image/png,image/jpeg,image/webp"></label>
+   </form>
+   <div class="live" id="live"></div>
+   <div class="acts">
+    <button id="saveBtn" type="button">Save + coach me</button>
+    <button id="saveOnly" type="button" class="ghost">Save only</button>
+    <button id="clearBtn" type="button" class="ghost">Clear</button>
+    <span class="note" id="saveMsg" role="status"></span>
+   </div>
+  </div>
+  <aside>
+   <div class="panel" id="checkPanel">
+    <h3>Playbook check</h3>
+    <div style="display:flex;gap:16px;align-items:center"><div class="grade" id="gradeBig">–</div><div class="note" id="gradeNote">Start typing and each rule lights up.</div></div>
+    <div id="checks" style="margin-top:12px"></div>
+    <div id="coachOut"></div>
+   </div>
+   <div class="panel" style="margin-top:20px">
+    <h3>Position size calculator</h3>
+    <div class="form">
+     <label>Account ($)<input id="c-acct" type="number" step="any" inputmode="decimal"></label>
+     <label>Risk %<input id="c-risk" type="number" step="any" inputmode="decimal"></label>
+    </div>
+    <p id="calcOut" style="margin:12px 0 0;font-size:17px">Enter an entry and stop on the left.</p>
+    <button type="button" class="ghost" id="useSize" style="margin-top:10px">Use this size</button>
+   </div>
+  </aside>
+ </div>
+</section>
+
+<style>
+.trow{display:grid;grid-template-columns:110px minmax(0,1fr) 90px 90px 60px;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer;background:none;color:var(--ink);border-radius:0;text-align:left;width:100%;font-weight:400}
+.trow:hover{background:var(--card)}
+.trow b{font-weight:800}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--card);color:var(--mute);margin-left:6px}
+.pos{color:var(--acc);font-weight:800}.neg{color:var(--red);font-weight:800}
+@media(max-width:600px){.trow{grid-template-columns:minmax(0,1fr) 80px 50px}.trow .hide{display:none}}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.filters>*{flex:1 1 160px}
+.detail{background:var(--card);border-radius:14px;padding:18px;margin:6px 0 14px}
+</style>
+<section class="view" id="v-trades" hidden>
+ <h2>My trades</h2>
+ <div class="filters">
+  <input id="q" placeholder="Search symbol, setup or notes" aria-label="Search trades">
+  <select id="fltRes" aria-label="Filter by result"><option value="">All results</option><option value="win">Wins</option><option value="loss">Losses</option><option value="open">Open</option></select>
+  <select id="fltSetup" aria-label="Filter by setup"><option value="">All setups</option></select>
+ </div>
+ <div id="tlist"></div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0 28px}
+.kpis div{border-left:4px solid var(--acc);padding:4px 0 4px 14px}
+.kpis b{display:block;font-size:34px;font-weight:800;line-height:1.1}
+.kpis span{font-size:14px;color:var(--mute)}
+.bars .r{display:grid;grid-template-columns:130px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:6px 0}
+.bars .t{height:14px;background:var(--card);border-radius:7px;position:relative;overflow:hidden}
+.bars .t i{position:absolute;top:0;bottom:0;border-radius:7px}
+.bars small{color:var(--mute)}
+#curve{width:100%;height:240px;display:block}
+</style>
+<section class="view" id="v-stats" hidden>
+ <h2 id="statHead">Your numbers</h2>
+ <p class="note" style="margin:0">Results in R: 1R is what you planned to lose. +2R means you made twice your risk.</p>
+ <div class="kpis" id="kpis"></div>
+ <div class="panel"><h3>Equity curve (cumulative R, closed trades)</h3><svg id="curve" role="img" aria-label="Cumulative R over trades"></svg></div>
+ <div class="grid2" style="margin-top:24px">
+  <div class="panel bars"><h3>Average R by setup</h3><div id="bySetup"></div></div>
+  <div class="panel bars"><h3>Average R by how you felt</h3><div id="byEmo"></div></div>
+ </div>
+ <div class="grid2" style="margin-top:24px">
+  <div class="panel bars"><h3>Followed the plan vs not</h3><div id="byPlan"></div></div>
+  <div class="panel bars"><h3>Average R by hour of entry</h3><div id="byHour"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-coach" hidden>
+ <div class="grid2">
+  <div>
+   <h2>Weekly coach report</h2>
+   <p class="note">The coach reads your last 7 days of trades, finds your patterns and gives you one thing to fix next week.</p>
+   <div class="acts"><select id="wkRange" style="max-width:220px" aria-label="Period"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select><button id="wkBtn" type="button">Write my report</button></div>
+   <div id="wkOut"></div>
+  </div>
+  <div class="panel"><h3>This period at a glance</h3><div id="wkKpis" class="bars"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-setup" hidden>
+ <div class="grid2">
+  <div>
+   <h2>Your playbook rules</h2>
+   <p class="note">Preset to the Trader Playbook course: the 3 risk rules, the stop-for-the-day rule and the Module 6 setups. The coach grades every trade against these. Change anything to fit your own plan, one item per line.</p>
+   <div class="form" style="margin-top:12px">
+    <label>Max risk per trade (%)<input id="s-risk" type="number" step="any" inputmode="decimal"></label>
+    <label>Minimum planned reward : risk<input id="s-rr" type="number" step="any" inputmode="decimal"></label>
+    <label>Stop for the day after this many losses<input id="s-max" type="number" step="1" inputmode="numeric"></label>
+    <label>Account size ($)<input id="s-acct" type="number" step="any" inputmode="decimal"></label>
+    <label class="full">Member code for the AI coach (from the Skool lesson)<input id="s-code" autocomplete="off" placeholder="Paste your member code"></label>
+    <label class="full">Your setups (one per line)<textarea id="s-setups" rows="6"></textarea></label>
+    <label class="full">Extra rules for the coach (one per line)<textarea id="s-rules" rows="6"></textarea></label>
+   </div>
+   <div class="acts" style="margin-top:14px"><button id="sSave" type="button">Save settings</button><button id="sReset" type="button" class="ghost">Back to Trader Playbook defaults</button><span class="note" id="sMsg" role="status"></span></div>
+  </div>
+  <div>
+   <div class="panel">
+    <h3>Backup</h3>
+    <p class="note" style="margin-top:0">Copy your whole journal as text to keep it safe or move it to another device, then paste it back here.</p>
+    <div class="acts"><button id="bCopy" type="button" class="ghost">Copy my journal</button></div>
+    <label style="margin-top:14px">Restore from a copy<textarea id="bIn" rows="4" placeholder="Paste a copied journal here"></textarea></label>
+    <div class="acts" style="margin-top:10px"><button id="bLoad" type="button" class="ghost">Restore</button><span class="note" id="bMsg" role="status"></span></div>
+   </div>
+   <div class="panel" style="margin-top:20px">
+    <h3>Your data + privacy</h3>
+    <ul class="note" style="margin:0;padding-left:18px">
+     <li><b>This journal is private to you.</b> It's saved only in this browser on this device. Josh and other members can't see your trades, your notes or your settings.</li>
+     <li><b>What's saved:</b> the trades you log (prices, size, setup, how you felt, your notes, the coach's feedback) and your playbook settings.</li>
+     <li><b>Not saved:</b> chart screenshots. They're only used for that one coach review.</li>
+     <li><b>AI coach:</b> when you press a coach button, that trade (or that period's trades) is sent to the BeforeTheTrade AI coach to write your feedback. It isn't stored there or shown to anyone.</li>
+     <li><b>Delete anytime:</b> remove one trade from My trades, or wipe everything below. Clearing your browser data also erases your journal, and a different phone or computer starts empty, so copy a backup now and then.</li>
+    </ul>
+    <div class="acts" style="margin-top:14px"><button id="wipeBtn" type="button" class="ghost">Delete my whole journal</button></div>
+    <div class="acts" id="wipeConfirm" hidden style="margin-top:10px"><span>Delete every trade and your settings for good? This can't be undone.</span><button type="button" id="wipeYes" style="background:var(--red);color:#fff">Delete everything</button><button type="button" class="ghost" id="wipeNo">Keep it</button></div>
+    <p class="note" id="wipeMsg" role="status" style="margin:8px 0 0"></p>
+   </div>
+   <div class="panel" style="margin-top:20px">
+    <h3>About the coach</h3>
+    <p class="note" style="margin:0">Education only, not financial advice. The coach reviews how well you followed your own process and never tells you what to buy or sell. Trading involves risk of loss.</p>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+<footer style="border-top:1px solid var(--line);padding:18px 20px;text-align:center;font-size:14px;color:var(--mute)">BeforeTheTrade · Education only, not financial advice · <a href="https://www.skool.com/beforethetrade-6948" style="color:var(--acc)">Trader Playbook on Skool</a></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
+const fmt=(n,d=2)=>n==null?'–':Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
+const fmtR=n=>n==null?'–':(n>0?'+':'')+n.toFixed(2)+'R';
+const money=n=>n==null?'–':(n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:2});
+
+const DEF={code:'',risk:1,rr:2,stopAfter:2,acct:'',setups:['Swing: pullback to support','Swing: breakout + volume','Flag / range break','Trendline / structure bounce','Day trade / scalp','Earnings play','Long-term / DCA','Other'],rules:['Rule 1: never risk more than 1% of the account on one trade','Rule 2: every trade has a stop before entry, and it is never moved further away','Rule 3: no plan, no trade. Say why you are in and where you get out','Size crypto smaller than stocks because the swings are bigger','Check the earnings calendar before holding a stock overnight','For any coin, check what Bitcoin is doing first','Go top-down before entering: weekly, then daily, then 4H','Confirm breakouts with volume','No FOMO, revenge or boredom trades','AI does the homework, you make the call: check the chart and calendar yourself']};
+let S=JSON.parse(JSON.stringify(DEF)), T=[], dir='long', editId=null;
+
+
+/* ---------- storage ---------- */
+const LK='btt-journal-v1';
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){T=o.trades||[];S=Object.assign({},DEF,o.settings||{})}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LK,JSON.stringify({trades:T,settings:S}))}catch(e){}}
+async function saveTrade(t){lsSave()}
+async function delTrade(id){lsSave()}
+async function saveSettings(){lsSave()}
+function setStatus(t){$('#status').textContent=t}
+
+/* ---------- math ---------- */
+function calc(t){
+ const e=num(t.entry),s=num(t.stop),g=num(t.target),x=num(t.exit),z=num(t.size),fee=num(t.fee)||0,d=t.dir==='short'?-1:1;
+ const ru=(e!=null&&s!=null)?Math.abs(e-s):null;
+ const riskD=(ru&&z)?ru*z:null;
+ const rr=(ru&&g!=null)?Math.abs(g-e)/ru:null;
+ const stopSide=(e!=null&&s!=null)?((d===1&&s<e)||(d===-1&&s>e)):null;
+ const pnl=(x!=null&&e!=null&&z)?(x-e)*z*d-fee:null;
+ const R=(x!=null&&e!=null&&ru)?((x-e)*d)/ru - (riskD&&fee?fee/riskD:0):null;
+ return {ru,riskD,rr,pnl,R,stopSide,open:x==null};
+}
+function sameDay(a,b){return a&&b&&a.slice(0,10)===b.slice(0,10)}
+function checks(t){
+ const c=calc(t),out=[],acct=num(S.acct);
+ out.push(num(t.stop)==null?{s:'bad',r:'Stop loss set',n:'No stop. Every trade needs one before you enter.'}:c.stopSide===false?{s:'bad',r:'Stop loss set',n:'Stop is on the wrong side of entry.'}:{s:'ok',r:'Stop loss set',n:'Stop at '+fmt(num(t.stop),6)});
+ if(c.rr==null)out.push({s:'warn',r:'Reward : risk ≥ '+S.rr,n:'Add a target to check this.'});
+ else out.push({s:c.rr>=S.rr?'ok':'bad',r:'Reward : risk ≥ '+S.rr,n:'Planned '+c.rr.toFixed(2)+' : 1'});
+ if(c.riskD==null||!acct)out.push({s:'warn',r:'Risk ≤ '+S.risk+'% of account',n:acct?'Add size and stop to check.':'Set your account size in Playbook + settings.'});
+ else{const p=c.riskD/acct*100;out.push({s:p<=S.risk+1e-9?'ok':'bad',r:'Risk ≤ '+S.risk+'% of account',n:'Risking '+money(c.riskD)+' = '+p.toFixed(2)+'%'})}
+ out.push(t.setup&&t.setup!=='Other'?{s:'ok',r:'Playbook setup',n:t.setup}:{s:'warn',r:'Playbook setup',n:'"Other" is not in your playbook.'});
+ const hasWhy=(t.why||'').trim().length>=15;
+ out.push(hasWhy&&num(t.target)!=null&&num(t.stop)!=null?{s:'ok',r:'No plan, no trade',n:'Reason, stop and target written'}:{s:'bad',r:'No plan, no trade',n:'Write why you are in and where you get out (stop and target).'});
+ out.push(['FOMO','Revenge','Bored'].includes(t.emo)?{s:'bad',r:'Clear head',n:t.emo+' entries are the ones that hurt most.'}:{s:'ok',r:'Clear head',n:t.emo});
+ const lossesBefore=T.filter(o=>o.id!==t.id&&sameDay(o.dt,t.dt)&&(o.dt||'')<(t.dt||'')&&(()=>{const c2=calc(o);return !c2.open&&c2.R!=null&&c2.R<0})()).length;
+ out.push({s:lossesBefore<S.stopAfter?'ok':'bad',r:'Stop for the day after '+S.stopAfter+' losses',n:lossesBefore?lossesBefore+' losing trade'+(lossesBefore>1?'s':'')+' earlier that day':'No losses earlier that day'});
+ if(!c.open)out.push({s:t.plan==='Yes'?'ok':t.plan==='Partly'?'warn':'bad',r:'Followed the plan',n:t.plan});
+ return out;
+}
+function grade(cs){const sc=cs.reduce((a,c)=>a+(c.s==='ok'?1:c.s==='warn'?.5:0),0)/cs.length;return sc>=.93?'A':sc>=.8?'B':sc>=.65?'C':sc>=.5?'D':'F'}
+
+/* ---------- form ---------- */
+const F=['sym','mkt','dt','tf','setup','entry','stop','tgt','size','exit','fee','emo','plan','why','notes'];
+const KEY={sym:'sym',mkt:'mkt',dt:'dt',tf:'tf',setup:'setup',entry:'entry',stop:'stop',tgt:'target',size:'size',exit:'exit',fee:'fee',emo:'emo',plan:'plan',why:'why',notes:'notes'};
+function localNow(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+function readForm(){const t={id:editId||('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),dir};for(const f of F)t[KEY[f]]=$('#f-'+f).value.trim();return t}
+function fillForm(t){editId=t?t.id:null;for(const f of F)$('#f-'+f).value=t?(t[KEY[f]]??''):'';if(!t){$('#f-dt').value=localNow();$('#f-emo').value='Calm';$('#f-plan').value='Yes';$('#f-mkt').value='Crypto';$('#f-tf').value='15m';$('#f-setup').value=S.setups[0]||''}setDir(t?t.dir:'long');$('#f-img').value='';$('#coachOut').innerHTML=t&&t.coach?coachHTML(t.coach):'';$('#formTitle').textContent=t?'Edit '+(t.sym||'trade'):'Log a trade';live()}
+function setDir(d){dir=d;$$('#f-dir button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d))}
+function fillSetups(){const cur=$('#f-setup').value;$('#f-setup').innerHTML=S.setups.map(s=>'<option>'+esc(s)+'</option>').join('');if(S.setups.includes(cur))$('#f-setup').value=cur;$('#fltSetup').innerHTML='<option value="">All setups</option>'+S.setups.map(s=>'<option>'+esc(s)+'</option>').join('')}
+function live(){
+ const t=readForm(),c=calc(t),cs=checks(t);
+ $('#live').innerHTML=[['Risk / unit',c.ru==null?'–':fmt(c.ru,6)],['$ at risk',money(c.riskD)],['Planned R:R',c.rr==null?'–':c.rr.toFixed(2)+':1'],[c.open?'Result':'Result',c.open?'Open':fmtR(c.R)]].map(([a,b])=>'<div><span>'+a+'</span><b>'+esc(b)+'</b></div>').join('');
+ $('#checks').innerHTML=cs.map(x=>'<div class="check"><span class="dot '+x.s+'">'+(x.s==='ok'?'✓':x.s==='bad'?'✕':'!')+'</span><div><b>'+esc(x.r)+'</b><div class="note">'+esc(x.n)+'</div></div></div>').join('');
+ const g=grade(cs);$('#gradeBig').textContent=g;$('#gradeBig').style.color=g<='B'?'var(--acc)':g==='C'?'var(--amb)':'var(--red)';
+ $('#gradeNote').textContent=cs.filter(x=>x.s==='ok').length+' of '+cs.length+' playbook checks passed';
+ const acct=num($('#c-acct').value),rk=num($('#c-risk').value);
+ if(c.ru&&acct&&rk){const sz=acct*rk/100/c.ru;$('#calcOut').innerHTML='Buy up to <b>'+esc(fmt(sz,4))+'</b> units to risk <b>'+esc(money(acct*rk/100))+'</b>'+(num(t.entry)?' (position ≈ '+esc(money(sz*num(t.entry)))+')':'');$('#useSize').dataset.v=sz.toFixed(6)}else{$('#calcOut').textContent='Enter an entry and stop on the left.';$('#useSize').dataset.v=''}
+}
+
+/* ---------- AI coach ---------- */
+function rulesText(){return ['Max risk per trade: '+S.risk+'% of account','Minimum planned reward:risk: '+S.rr,'Stop trading for the day after '+S.stopAfter+' losing trades','Setups in the playbook: '+S.setups.join('; ')].concat(S.rules).map(r=>'- '+r).join('\n')}
+function coachHTML(c){
+ if(!c)return'';
+ const L=a=>(a||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
+ return '<div class="coachtext"><b>Coach: '+esc(c.headline||'')+'</b>'+(c.good&&c.good.length?'<div style="margin-top:8px"><b>Did well</b><ul style="margin:4px 0">'+L(c.good)+'</ul></div>':'')+(c.fix&&c.fix.length?'<div><b>Fix</b><ul style="margin:4px 0">'+L(c.fix)+'</ul></div>':'')+(c.next?'<div><b>Next trade:</b> '+esc(c.next)+'</div>':'')+'</div>';
+}
+const COACH_URL='__COACH_URL__';
+async function askCoach(payload){
+ if(!S.code)throw {code:'no_code'};
+ const r=await fetch(COACH_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({code:S.code},payload))});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok)throw {code:j.error||('http_'+r.status)};
+ return j.result;
+}
+function coachErr(e){const c=e&&e.code;return c==='no_code'?'Add your member code in Playbook + settings to turn on the AI coach. Your checks above still work.':c==='bad_code'?'That member code isn\'t right. Check the Skool lesson for the current code.':c==='rate_limited'?'You\'ve hit today\'s coach limit. Try again tomorrow.':'The coach couldn\'t answer this time. Your trade is saved.'}
+function shrink(file){return new Promise(res=>{if(!file)return res(null);const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82).split(',')[1])};img.onerror=()=>res(null);img.src=u})}
+async function coach(t){
+ const c=calc(t),cs=checks(t);
+ $('#coachOut').innerHTML='<p class="note">Coach is reviewing your trade…</p>';
+ try{
+  const image=t._img?await shrink(t._img):null;
+  const r=await askCoach({mode:'trade',rules:rulesText(),image,trade:{symbol:t.sym,market:t.mkt,timeframe:t.tf,direction:t.dir,setup:t.setup,entry:t.entry,stop:t.stop,target:t.target,size:t.size,exit:t.exit||'still open',fees:t.fee,emotion:t.emo,followedPlan:t.plan,reason:t.why,notes:t.notes,entryTime:t.dt,plannedRR:c.rr,dollarRisk:c.riskD,resultR:c.R},checks:cs.map(x=>x.r+': '+x.s+' ('+x.n+')')});
+  if(r&&typeof r==='object'){t.coach={headline:String(r.headline||''),good:(r.good||[]).map(String).slice(0,3),fix:(r.fix||[]).map(String).slice(0,4),next:String(r.next||'')};delete t._img;const i=T.findIndex(o=>o.id===t.id);if(i>=0){T[i]=t;await saveTrade(t)}$('#coachOut').innerHTML=coachHTML(t.coach)}
+  else throw {};
+ }catch(e){$('#coachOut').innerHTML='<p class="note">'+esc(coachErr(e))+'</p>'}
+}
+async function save(withCoach){
+ const t=readForm();
+ if(!t.sym||num(t.entry)==null){$('#saveMsg').textContent='Add at least a symbol and entry price.';return}
+ const f=$('#f-img').files[0];
+ const i=T.findIndex(o=>o.id===t.id);if(i>=0){t.coach=T[i].coach;T[i]=t}else T.unshift(t);
+ editId=t.id;await saveTrade(t);
+ $('#saveMsg').textContent='Saved '+t.sym+'.';renderAll();
+ if(withCoach){
+  const tt=Object.assign({},t);if(f)tt._img=f;await coach(tt);
+ }
+}
+
+/* ---------- trades list ---------- */
+function renderList(){
+ const q=$('#q').value.toLowerCase(),fr=$('#fltRes').value,fs=$('#fltSetup').value;
+ const rows=T.filter(t=>{const c=calc(t);if(fs&&t.setup!==fs)return false;if(fr==='open'&&!c.open)return false;if(fr==='win'&&!(c.pnl>0))return false;if(fr==='loss'&&!(c.pnl!=null&&c.pnl<=0))return false;return !q||[t.sym,t.setup,t.why,t.notes].join(' ').toLowerCase().includes(q)}).sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
+ if(!T.length){$('#tlist').innerHTML='<div class="panel"><h3>No trades yet</h3><p class="note">Log your first trade and it shows up here with its grade and result.</p></div>';return}
+ $('#tlist').innerHTML=rows.map(t=>{const c=calc(t),g=grade(checks(t));return '<button class="trow" data-id="'+esc(t.id)+'"><span class="hide note">'+esc((t.dt||'').replace('T',' '))+'</span><span><b>'+esc(t.sym)+'</b><span class="pill">'+esc(t.dir)+'</span><span class="pill hide">'+esc(t.setup)+'</span></span><span class="'+(c.open?'note':c.R>0?'pos':'neg')+'">'+esc(c.open?'Open':fmtR(c.R))+'</span><span class="hide '+(c.pnl>0?'pos':c.pnl<0?'neg':'note')+'">'+esc(money(c.pnl))+'</span><b>'+g+'</b></button>'}).join('')||'<p class="note">No trades match.</p>';
+}
+function openDetail(id){
+ const t=T.find(o=>o.id===id);if(!t)return;
+ $$('.detail').forEach(d=>d.remove());
+ const c=calc(t),d=document.createElement('div');d.className='detail';
+ d.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px 22px"><span>Entry <b>'+esc(t.entry)+'</b></span><span>Stop <b>'+esc(t.stop||'–')+'</b></span><span>Target <b>'+esc(t.target||'–')+'</b></span><span>Exit <b>'+esc(t.exit||'open')+'</b></span><span>Size <b>'+esc(t.size||'–')+'</b></span><span>Felt <b>'+esc(t.emo)+'</b></span><span>Plan followed <b>'+esc(t.plan)+'</b></span></div>'+(t.why?'<p style="margin:10px 0 0"><b>Why:</b> '+esc(t.why)+'</p>':'')+(t.notes?'<p style="margin:6px 0 0"><b>Notes:</b> '+esc(t.notes)+'</p>':'')+coachHTML(t.coach)+'<div class="acts" style="margin-top:12px"><button type="button" data-a="edit">Edit / close trade</button><button type="button" class="ghost" data-a="coach">Coach this trade</button><button type="button" class="ghost" data-a="del">Delete</button></div><div class="acts" data-confirm hidden style="margin-top:10px"><span>Delete this trade for good?</span><button type="button" data-a="yes" style="background:var(--red);color:#fff">Delete</button><button type="button" class="ghost" data-a="no">Keep</button></div>';
+ d.addEventListener('click',async e=>{const a=e.target.dataset.a;if(!a)return;
+  if(a==='edit'){fillForm(t);show('log')}
+  if(a==='coach'){fillForm(t);show('log');coach(Object.assign({},t))}
+  if(a==='del')d.querySelector('[data-confirm]').hidden=false;
+  if(a==='no')d.querySelector('[data-confirm]').hidden=true;
+  if(a==='yes'){T=T.filter(o=>o.id!==id);await delTrade(id);renderAll()}
+ });
+ document.querySelector('.trow[data-id="'+CSS.escape(id)+'"]').after(d);
+}
+
+/* ---------- stats ---------- */
+function closed(list){return list.filter(t=>{const c=calc(t);return !c.open&&c.R!=null})}
+function summary(list){
+ const cl=closed(list),Rs=cl.map(t=>calc(t).R),w=Rs.filter(r=>r>0),l=Rs.filter(r=>r<=0);
+ const pnl=cl.reduce((a,t)=>a+(calc(t).pnl||0),0);
+ return {n:list.length,closed:cl.length,win:cl.length?w.length/cl.length:null,avgW:w.length?w.reduce((a,b)=>a+b,0)/w.length:null,avgL:l.length?l.reduce((a,b)=>a+b,0)/l.length:null,exp:Rs.length?Rs.reduce((a,b)=>a+b,0)/Rs.length:null,tot:Rs.reduce((a,b)=>a+b,0),pnl,plan:list.length?list.filter(t=>t.plan==='Yes').length/list.length:null};
+}
+function groupBars(list,keyFn,order){
+ const m={};for(const t of closed(list)){const k=keyFn(t);(m[k]=m[k]||[]).push(calc(t).R)}
+ const ks=(order||Object.keys(m)).filter(k=>m[k]);
+ if(!ks.length)return '<p class="note">Close a few trades to see this.</p>';
+ const mx=Math.max(...ks.map(k=>Math.abs(m[k].reduce((a,b)=>a+b,0)/m[k].length)),0.5);
+ return ks.map(k=>{const a=m[k].reduce((x,y)=>x+y,0)/m[k].length,w=Math.abs(a)/mx*50;return '<div class="r"><span>'+esc(k)+' <small>('+m[k].length+')</small></span><div class="t"><i style="left:'+(a>=0?50:50-w)+'%;width:'+w+'%;background:'+(a>=0?'var(--acc)':'var(--red)')+'"></i></div><b class="'+(a>=0?'pos':'neg')+'">'+esc(fmtR(a))+'</b></div>'}).join('');
+}
+function renderStats(){
+ const s=summary(T);
+ $('#statHead').textContent=s.closed?(s.exp>0?'You make '+fmtR(s.exp)+' per trade on average':'You lose '+fmtR(s.exp).replace('-','')+' per trade on average'):'Your numbers';
+ $('#kpis').innerHTML=[['Trades logged',s.n],['Win rate',s.win==null?'–':Math.round(s.win*100)+'%'],['Avg win',fmtR(s.avgW)],['Avg loss',fmtR(s.avgL)],['Total',fmtR(s.closed?s.tot:null)],['Net P&L',money(s.closed?s.pnl:null)],['Followed plan',s.plan==null?'–':Math.round(s.plan*100)+'%']].map(([a,b])=>'<div><b>'+esc(b)+'</b><span>'+a+'</span></div>').join('');
+ $('#bySetup').innerHTML=groupBars(T,t=>t.setup||'Other',S.setups);
+ $('#byEmo').innerHTML=groupBars(T,t=>t.emo||'Calm');
+ $('#byPlan').innerHTML=groupBars(T,t=>'Plan: '+(t.plan||'Yes'),['Plan: Yes','Plan: Partly','Plan: No']);
+ $('#byHour').innerHTML=groupBars(T,t=>{const h=parseInt((t.dt||'T00').split('T')[1]);return (h%12||12)+(h<12?' am':' pm')},Array.from({length:24},(_,h)=>(h%12||12)+(h<12?' am':' pm')));
+ drawCurve();
+}
+function drawCurve(){
+ const svg=$('#curve'),W=svg.clientWidth||600,H=240,p=34;
+ const cl=closed(T).sort((a,b)=>(a.dt||'').localeCompare(b.dt||''));let acc=0;const pts=[0].concat(cl.map(t=>acc+=calc(t).R));
+ if(pts.length<2){svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle" fill="currentColor" opacity=".6" font-size="15">Close a trade to start your curve</text>';return}
+ const mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=(mx-mn)||1;
+ const X=i=>p+i*(W-p-10)/(pts.length-1),Y=v=>10+(mx-v)/rg*(H-p);
+ const d=pts.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+ const last=pts[pts.length-1],col=last>=0?'var(--acc)':'var(--red)';
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ svg.innerHTML='<line x1="'+p+'" x2="'+(W-10)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="currentColor" opacity=".25"/><text x="'+(p-6)+'" y="'+(Y(0)+4)+'" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">0R</text><text x="'+(p-6)+'" y="'+(Y(mx)+4)+'" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">'+esc(fmt(mx,1))+'</text><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round"/><circle cx="'+X(pts.length-1)+'" cy="'+Y(last)+'" r="5" fill="'+col+'"/><text x="'+Math.min(X(pts.length-1),W-60)+'" y="'+Math.max(Y(last)-12,14)+'" font-size="14" font-weight="800" fill="'+col+'">'+esc(fmtR(last))+'</text>';
+}
+const curveObs=new ResizeObserver(()=>{if(!$('#v-stats').hidden)drawCurve()});curveObs.observe($('#curve'));
+
+/* ---------- weekly ---------- */
+function periodTrades(){const days=+$('#wkRange').value,cut=new Date();cut.setDate(cut.getDate()-days);const c=new Date(cut.getTime()-cut.getTimezoneOffset()*6e4).toISOString().slice(0,16);return T.filter(t=>(t.dt||'')>=c)}
+function renderWeek(){
+ const L=periodTrades(),s=summary(L);
+ $('#wkKpis').innerHTML=!L.length?'<p class="note">No trades in this period yet.</p>':[['Trades',s.n],['Closed',s.closed],['Win rate',s.win==null?'–':Math.round(s.win*100)+'%'],['Total',fmtR(s.closed?s.tot:null)],['Net P&L',money(s.closed?s.pnl:null)],['Followed plan',s.plan==null?'–':Math.round(s.plan*100)+'%'],['Avg grade',L.length?grade([].concat(...L.map(checks))):'–']].map(([a,b])=>'<div class="r" style="grid-template-columns:minmax(0,1fr) auto"><span>'+a+'</span><b>'+esc(b)+'</b></div>').join('');
+}
+async function weekly(){
+ const L=periodTrades();
+ if(L.length<2){$('#wkOut').innerHTML='<p class="note">Log at least 2 trades in this period for a useful report.</p>';return}
+ $('#wkBtn').disabled=true;$('#wkOut').innerHTML='<p class="note">Coach is reading your trades…</p>';
+ const data=L.slice(0,60).map(t=>{const c=calc(t);return {sym:t.sym,mkt:t.mkt,dir:t.dir,setup:t.setup,tf:t.tf,time:t.dt,emotion:t.emo,followedPlan:t.plan,plannedRR:c.rr&&+c.rr.toFixed(2),resultR:c.R==null?'open':+c.R.toFixed(2),grade:grade(checks(t)),failedChecks:checks(t).filter(x=>x.s==='bad').map(x=>x.r),reason:t.why,notes:t.notes}});
+ try{
+  const r=await askCoach({mode:'week',days:+$('#wkRange').value,rules:rulesText(),summary:summary(L),trades:data});
+  const Li=a=>(a||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
+  $('#wkOut').innerHTML='<div class="coachtext" style="margin-top:18px"><h3>'+esc(r.headline||'Your week')+'</h3><b>What\'s working</b><ul>'+Li(r.working)+'</ul><b>Where you\'re leaking</b><ul>'+Li(r.leaks)+'</ul><p><b>Your rule for next week:</b> '+esc(r.rule||'')+'</p><p style="margin:0"><b>Drill:</b> '+esc(r.drill||'')+'</p></div>';
+ }catch(e){$('#wkOut').innerHTML='<p class="note">'+esc(coachErr(e).replace('Your trade is saved.','Try again.'))+'</p>'}
+ $('#wkBtn').disabled=false;
+}
+
+/* ---------- settings ---------- */
+function fillSettings(){$('#s-risk').value=S.risk;$('#s-rr').value=S.rr;$('#s-max').value=S.stopAfter;$('#s-acct').value=S.acct;$('#s-setups').value=S.setups.join('\n');$('#s-rules').value=S.rules.join('\n');$('#c-acct').value=S.acct;$('#c-risk').value=S.risk;$('#s-code').value=S.code||''}
+function readSettings(){const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);S={code:$('#s-code').value.trim(),risk:num($('#s-risk').value)??DEF.risk,rr:num($('#s-rr').value)??DEF.rr,stopAfter:num($('#s-max').value)??DEF.stopAfter,acct:$('#s-acct').value.trim(),setups:lines($('#s-setups').value),rules:lines($('#s-rules').value)};if(!S.setups.includes('Other'))S.setups.push('Other')}
+
+/* ---------- views ---------- */
+const VIEWS=['log','trades','stats','coach','setup'];
+function show(v){if(!VIEWS.includes(v))v='log';$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);if(v==='stats')renderStats();if(v==='coach')renderWeek();if(v==='trades')renderList()}
+function renderAll(){renderList();renderStats();renderWeek();live()}
+
+$$('nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+$$('#f-dir button').forEach(b=>b.addEventListener('click',()=>{setDir(b.dataset.d);live()}));
+$('#tf').addEventListener('input',live);$('#tf').addEventListener('submit',e=>e.preventDefault());
+$('#c-acct').addEventListener('input',live);$('#c-risk').addEventListener('input',live);
+$('#useSize').addEventListener('click',()=>{const v=$('#useSize').dataset.v;if(v){$('#f-size').value=(+v).toFixed(4).replace(/\.?0+$/,'');live()}});
+$('#saveBtn').addEventListener('click',()=>save(true));
+$('#saveOnly').addEventListener('click',()=>save(false));
+$('#clearBtn').addEventListener('click',()=>{fillForm(null);$('#saveMsg').textContent=''});
+$('#tlist').addEventListener('click',e=>{const r=e.target.closest('.trow');if(r)openDetail(r.dataset.id)});
+['#q','#fltRes','#fltSetup'].forEach(s=>$(s).addEventListener('input',renderList));
+$('#wkRange').addEventListener('change',()=>{renderWeek();$('#wkOut').innerHTML=''});
+$('#wkBtn').addEventListener('click',weekly);
+$('#sSave').addEventListener('click',async()=>{readSettings();fillSetups();fillSettings();await saveSettings();$('#sMsg').textContent='Saved.';renderAll()});
+$('#sReset').addEventListener('click',()=>{const a=S.acct,cd=S.code;S=JSON.parse(JSON.stringify(DEF));S.acct=a;S.code=cd;fillSettings();fillSetups();$('#sMsg').textContent='Defaults loaded. Press Save settings to keep them.'});
+$('#bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({trades:T,settings:S}));$('#bMsg').textContent='Copied. Paste it somewhere safe.'}catch(e){$('#bIn').value=JSON.stringify({trades:T,settings:S});$('#bMsg').textContent='Copy blocked: select the text in the box and copy it.'}});
+$('#bLoad').addEventListener('click',async()=>{try{const o=JSON.parse($('#bIn').value);if(!Array.isArray(o.trades))throw 0;const ids=new Set(T.map(t=>t.id));const add=o.trades.filter(t=>t&&t.id&&!ids.has(t.id));T=T.concat(add);if(o.settings)S=Object.assign({},DEF,o.settings);fillSettings();fillSetups();for(const t of add)await saveTrade(t);await saveSettings();$('#bMsg').textContent='Restored '+add.length+' trades.';renderAll()}catch(e){$('#bMsg').textContent='That doesn\'t look like a copied journal.'}});
+
+$('#wipeBtn').addEventListener('click',()=>{$('#wipeConfirm').hidden=false});
+$('#wipeNo').addEventListener('click',()=>{$('#wipeConfirm').hidden=true});
+$('#wipeYes').addEventListener('click',async()=>{
+ const ids=T.map(t=>t.id);T=[];const cd=S.code;S=JSON.parse(JSON.stringify(DEF));S.code=cd;
+ try{localStorage.removeItem(LK)}catch(e){}
+ let failed=0;
+ $('#wipeConfirm').hidden=true;fillSettings();fillSetups();fillForm(null);renderAll();
+ $('#wipeMsg').textContent=failed?'Deleted from this device, but '+failed+' item(s) could not be removed from your account. Try again.':'Your journal is deleted.';
+ setStatus('Journal empty');
+});
+
+/* ---------- start ---------- */
+lsLoad();fillSettings();fillSetups();fillForm(null);show(location.hash.slice(1)||'log');renderAll();
+setStatus('Private to you · saved on this device'+(T.length?' · '+T.length+' trades':''));
+
+}
+</script>
+</body>
+</html>
