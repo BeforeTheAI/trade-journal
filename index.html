@@ -253,7 +253,7 @@ const fmt=(n,d=2)=>n==null?'–':Number(n).toLocaleString(undefined,{maximumFrac
 const fmtR=n=>n==null?'–':(n>0?'+':'')+n.toFixed(2)+'R';
 const money=n=>n==null?'–':(n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:2});
 
-const DEF={code:'',risk:1,rr:2,stopAfter:2,acct:'',setups:['Swing: pullback to support','Swing: breakout + volume','Flag / range break','Trendline / structure bounce','Day trade / scalp','Earnings play','Long-term / DCA','Other'],rules:['Rule 1: never risk more than 1% of the account on one trade','Rule 2: every trade has a stop before entry, and it is never moved further away','Rule 3: no plan, no trade. Say why you are in and where you get out','Size crypto smaller than stocks because the swings are bigger','Check the earnings calendar before holding a stock overnight','For any coin, check what Bitcoin is doing first','Go top-down before entering: weekly, then daily, then 4H','Confirm breakouts with volume','No FOMO, revenge or boredom trades','AI does the homework, you make the call: check the chart and calendar yourself']};
+const DEF={code:'',risk:1,rr:2,stopAfter:2,maxTrades:7,acct:'',setups:['Swing: pullback to support','Swing: breakout + volume','Flag / range break','Trendline / structure bounce','Day trade / scalp','Earnings play','Long-term / DCA','Other'],rules:['Rule 1: never risk more than 1% of the account on one trade','Rule 2: every trade has a stop before entry, and it is never moved further away','Rule 3: no plan, no trade. Say why you are in and where you get out','Size crypto smaller than stocks because the swings are bigger','Check the earnings calendar before holding a stock overnight','For any coin, check what Bitcoin is doing first','Go top-down before entering: weekly, then daily, then 4H','Confirm breakouts with volume','No FOMO, revenge or boredom trades','AI does the homework, you make the call: check the chart and calendar yourself']};
 let S=JSON.parse(JSON.stringify(DEF)), T=[], dir='long', editId=null;
 
 
@@ -290,6 +290,8 @@ function checks(t){
  out.push(hasWhy&&num(t.target)!=null&&num(t.stop)!=null?{s:'ok',r:'No plan, no trade',n:'Reason, stop and target written'}:{s:'bad',r:'No plan, no trade',n:'Write why you are in and where you get out (stop and target).'});
  out.push(['FOMO','Revenge','Bored'].includes(t.emo)?{s:'bad',r:'Clear head',n:t.emo+' entries are the ones that hurt most.'}:{s:'ok',r:'Clear head',n:t.emo});
  const lossesBefore=T.filter(o=>o.id!==t.id&&sameDay(o.dt,t.dt)&&(o.dt||'')<(t.dt||'')&&(()=>{const c2=calc(o);return !c2.open&&c2.R!=null&&c2.R<0})()).length;
+ const nDay=T.filter(o=>o.id!==t.id&&sameDay(o.dt,t.dt)&&(o.dt||'')<=(t.dt||'')).length+1,mx=S.maxTrades||7;
+ out.push({s:nDay<=mx?'ok':'bad',r:'Max '+mx+' trades per day',n:'Trade #'+nDay+' that day'+(nDay>mx?'. Over the limit: step away for today.':'')});
  out.push({s:lossesBefore<S.stopAfter?'ok':'bad',r:'Stop for the day after '+S.stopAfter+' losses',n:lossesBefore?lossesBefore+' losing trade'+(lossesBefore>1?'s':'')+' earlier that day':'No losses earlier that day'});
  if(!c.open)out.push({s:t.plan==='Yes'?'ok':t.plan==='Partly'?'warn':'bad',r:'Followed the plan',n:t.plan});
  return out;
@@ -315,13 +317,13 @@ function live(){
 }
 
 /* ---------- AI coach ---------- */
-function rulesText(){return ['Max risk per trade: '+S.risk+'% of account','Minimum planned reward:risk: '+S.rr,'Stop trading for the day after '+S.stopAfter+' losing trades','Setups in the playbook: '+S.setups.join('; ')].concat(S.rules).map(r=>'- '+r).join('\n')}
+function rulesText(){return ['Max risk per trade: '+S.risk+'% of account','Minimum planned reward:risk: '+S.rr,'Stop trading for the day after '+S.stopAfter+' losing trades','Max '+(S.maxTrades||7)+' trades per day','Setups in the playbook: '+S.setups.join('; ')].concat(S.rules).map(r=>'- '+r).join('\n')}
 function coachHTML(c){
  if(!c)return'';
  const L=a=>(a||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
  return '<div class="coachtext"><b>Coach: '+esc(c.headline||'')+'</b>'+(c.good&&c.good.length?'<div style="margin-top:8px"><b>Did well</b><ul style="margin:4px 0">'+L(c.good)+'</ul></div>':'')+(c.fix&&c.fix.length?'<div><b>Fix</b><ul style="margin:4px 0">'+L(c.fix)+'</ul></div>':'')+(c.next?'<div><b>Next trade:</b> '+esc(c.next)+'</div>':'')+'</div>';
 }
-const COACH_URL='__COACH_URL__';
+const COACH_URL='https://btt-coach.superflyjoshua.workers.dev';
 async function askCoach(payload){
  if(!S.code)throw {code:'no_code'};
  const r=await fetch(COACH_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({code:S.code},payload))});
@@ -329,7 +331,7 @@ async function askCoach(payload){
  if(!r.ok)throw {code:j.error||('http_'+r.status)};
  return j.result;
 }
-function coachErr(e){const c=e&&e.code;return c==='no_code'?'Add your member code in Playbook + settings to turn on the AI coach. Your checks above still work.':c==='bad_code'?'That member code isn\'t right. Check the Skool lesson for the current code.':c==='rate_limited'?'You\'ve hit today\'s coach limit. Try again tomorrow.':'The coach couldn\'t answer this time. Your trade is saved.'}
+function coachErr(e){const c=e&&e.code;return c==='no_code'?'Add your member code in Playbook + settings to turn on the AI coach. Your checks above still work.':c==='bad_code'?'That member code isn\'t right. Check the Skool lesson for the current code.':c==='rate_limited'?'You\'ve used today\'s coach reviews (7 trades a day, 2 weekly reports). That\'s the Playbook limit too: step away and come back tomorrow.':c==='busy'||c==='offline'?'The AI coach is taking a break right now. Your journal and playbook checks still work.':'The coach couldn\'t answer this time. Your trade is saved.'}
 function shrink(file){return new Promise(res=>{if(!file)return res(null);const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82).split(',')[1])};img.onerror=()=>res(null);img.src=u})}
 async function coach(t){
  const c=calc(t),cs=checks(t);
